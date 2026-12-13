@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bowl &amp; CFP Pool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: office-pool energy, fair and clear like the press box
+   IDEA: a stadium scoreboard over a chalked turf, with a paper bracket sheet below
+   PICTURE: a big football on the striped turf band; under it the live bracket itself
+   COLOUR and TYPE: turf green band, chalk white lines, electric blue for your picks; Graduate varsity title, Barlow Condensed + Barlow
+   LAYOUT: full-bleed band with tabs, one 1100px column; bracket columns stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1311);--ink:light-dark(#13201a,#e9f1ec);--mute:light-dark(#5d6b63,#9aaba1);--line:light-dark(#dfe7e2,#26302b);--card:light-dark(#f5faf6,#161d19);--tf:light-dark(#1d6b3e,#17532f);--tf2:light-dark(#e2f1e7,#1b3326);--acc:light-dark(#1f4dff,#86a0ff);--accInk:light-dark(#fff,#0b1020);--acc2:light-dark(#e8edff,#1c2347);--ok:light-dark(#127a3b,#5fd48f);--bad:light-dark(#c0261b,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;text-decoration:none}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.muted{color:var(--mute)}.small{font-size:14px}.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.band{background:var(--tf);color:#fff;position:relative;overflow:hidden}
+.turf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.band .wrap{position:relative;padding-top:clamp(24px,4vw,44px)}
+.ball{position:absolute;right:-30px;top:-20px;width:clamp(220px,32vw,330px);height:auto;pointer-events:none;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+.band h1{font-family:Graduate,"Barlow Condensed",serif;font-weight:400;font-size:clamp(34px,5.6vw,50px);max-width:14ch;line-height:1.08}
+.band p{margin:10px 0 20px;max-width:44ch}
+nav{display:flex;gap:4px;overflow-x:auto;position:relative}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:11px 16px;border-radius:12px 12px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.note{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:var(--tf2)}
+@media(max-width:600px){.ball{right:-80px;top:-40px;opacity:.45}}
+</style>
+<header class="band">
+<svg class="turf" preserveAspectRatio="none" viewBox="0 0 1000 300" aria-hidden="true"><g fill="rgba(255,255,255,.045)"><rect x="0" width="100" height="300"/><rect x="200" width="100" height="300"/><rect x="400" width="100" height="300"/><rect x="600" width="100" height="300"/><rect x="800" width="100" height="300"/></g><g stroke="rgba(255,255,255,.22)" stroke-width="2"><path d="M100 0v300M200 0v300M300 0v300M400 0v300M500 0v300M600 0v300M700 0v300M800 0v300M900 0v300"/></g></svg>
+<svg class="ball" viewBox="0 0 240 200" aria-hidden="true"><defs><radialGradient id="lg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#b9703f"/><stop offset=".55" stop-color="#7a3d1a"/><stop offset="1" stop-color="#3f1c0a"/></radialGradient></defs>
+<g transform="rotate(-28 120 100)"><ellipse cx="120" cy="100" rx="108" ry="62" fill="url(#lg)"/><path d="M38 64q-8 36 0 72M202 64q8 36 0 72" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M78 100h84" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M86 90v20M100 90v20M114 90v20M128 90v20M142 90v20M156 90v20"/></g><ellipse cx="92" cy="64" rx="44" ry="12" fill="#fff" opacity=".14"/></g></svg>
+<div class="wrap"><h1 id="poolName">Bowl &amp; CFP Pool</h1><p>Pick every bowl game and the whole 12-team playoff. Bowls are 1 point; playoff rounds climb to 4.</p>
+<nav id="nav"><a href="#register">Sign up</a><a href="#picks">My picks</a><a href="#standings">Standings</a><a href="#admin" id="adminTab" hidden>Commissioner</a></nav></div>
+</header>
+<div class="wrap"><p class="note" id="note" role="status" hidden></p><p class="note" id="sample" hidden>Playoff field and bowl matchups loaded from Selection Day reports. The commissioner will confirm them.</p></div>
+
+<style>
+main{padding:clamp(22px,3vw,36px) 0 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px);margin-bottom:20px}
+.card h2{font-size:32px;margin-bottom:6px}
+label{display:grid;gap:6px;font-weight:600;margin:14px 0}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:start}
+.rules ol{padding-left:22px;margin:8px 0 0}.rules li{margin:10px 0}
+.gt{width:100%;border-collapse:collapse;margin-top:10px}.gt td{padding:7px 4px;border-bottom:1px solid var(--line)}.gt td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.elist{list-style:none;padding:0;margin:12px 0}.elist li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.elist li>div:first-child{display:grid}.acts{display:flex;gap:6px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}.addrow input{flex:1 1 200px;width:auto}
+.sm{min-width:40px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}.danger{color:var(--bad)}
+.sm[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+<section class="view" id="v-register" hidden>
+<div class="grid2">
+<div>
+<div class="card" id="authCard">
+<h2>Join the pool</h2>
+<p class="muted">No password. Enter your email and we’ll send you a sign-in link and a 6-digit code. Use whichever is easier.</p>
+<form id="emailForm"><label>Email<input id="fEmail" type="email" required autocomplete="email" inputmode="email"></label><button class="btn pri" id="emailBtn">Email me a sign-in link</button></form>
+<form id="codeForm" hidden><label>6-digit code from the email<input id="fCode" required inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label><div class="acts"><button class="btn pri" id="codeBtn">Sign in</button><button type="button" class="btn" id="codeBack">Different email</button></div></form>
+<p id="authMsg" class="small" role="status"></p>
+</div>
+<form id="regForm" class="card" hidden>
+<h2 id="regTitle">Join the pool</h2>
+<p class="muted" id="regWho"></p>
+<label>Your name<input id="fName" required maxlength="60" autocomplete="name"></label>
+<label id="fEntryL">Name for your first entry <span class="muted small" style="font-weight:400">shown on the standings</span><input id="fEntry" maxlength="40"></label>
+<button class="btn pri" id="regBtn">Register</button>
+<p id="regMsg" class="small" role="status"></p>
+<p class="small" style="margin:0"><button type="button" class="sm" id="signOut">Sign out</button></p>
+</form>
+<div class="card" id="myEntries" hidden>
+<h2>Your entries</h2>
+<p class="muted small" id="feeLine" style="margin:0"></p>
+<ul class="elist" id="elist"></ul>
+<form id="addForm" class="addrow"><input id="newEntry" maxlength="40" placeholder="Name your next entry" aria-label="New entry name"><button class="btn" id="addBtn">Add entry</button></form>
+<p id="addMsg" class="small" role="status"></p>
+</div>
+</div>
+<div class="card rules"><h2>Rules for the pool</h2><ol id="rules"></ol><div id="gtable"></div></div>
+</div>
+</section>
+
+<style>
+.pickhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pickhead h2{font-size:clamp(32px,5vw,44px)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.champ{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--acc);color:var(--accInk);border-radius:14px;padding:14px 18px;margin-bottom:18px}
+.champ.empty{background:transparent;color:var(--mute);border:2px dashed var(--line)}
+.champ span{font-size:14px;opacity:.85}.champ b{display:block;font:700 clamp(26px,4vw,34px)/1.05 "Barlow Condensed",sans-serif}
+.champ label{margin:0;font-size:14px}.champ input{width:120px;background:var(--bg);color:var(--ink)}
+.bracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+.rcol{display:flex;flex-direction:column;gap:10px}
+.rcol h3{font-size:22px}.rcol h3 small{display:block;font:500 13px/1.3 Barlow,sans-serif;color:var(--mute)}
+.games{display:flex;flex-direction:column;justify-content:space-around;gap:12px;flex:1}
+.game{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px}
+.game .lb{font-size:13px;color:var(--mute);margin:0 4px 6px;line-height:1.3}
+.slot{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:var(--bg);text-align:left;cursor:pointer;font-weight:500;margin-top:4px}
+.slot:first-of-type{margin-top:0}
+.slot[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.slot:disabled{cursor:default}.slot.tbd{color:var(--mute);font-style:italic;font-weight:400}
+.slot .nm{flex:1;line-height:1.2}.slot .rc{font-size:13px;opacity:.75;white-space:nowrap}
+.slot .mk{font-weight:700;flex:none}
+.slot.right{box-shadow:inset 0 0 0 2px var(--ok)}.slot.wrong .nm{text-decoration:line-through}.slot.wrong{opacity:.7}
+.slot.won:not([aria-pressed=true]){border-color:var(--ok)}
+.sd{font:700 15px/1 "Barlow Condensed",sans-serif;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;background:var(--tf2);color:var(--ink);padding:0 4px;flex:none}
+.slot[aria-pressed=true] .sd{background:rgba(255,255,255,.25);color:inherit}
+#bowls h3{font-size:22px;margin:22px 0 8px}#bowls h3:first-child{margin-top:0}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.bowl .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.bowl .slot{margin:0}
+.seg button span{font-weight:500;opacity:.75;margin-left:6px}
+@media(max-width:860px){.bracket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.bracket{grid-template-columns:minmax(0,1fr)}.champ{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-picks" hidden>
+<div class="chips" id="eswitch" style="margin-bottom:14px"></div>
+<div class="pickhead"><div><h2 id="pickTitle">My picks</h2><p class="muted" id="pickStatus" style="margin:4px 0 0"></p></div><button class="btn pri" type="button" id="saveBtn" disabled>Save picks</button></div>
+<p id="pickMsg" class="small" role="status"></p>
+<div class="champ empty" id="champ"><div><span>Your national champion</span><b id="champName">Not picked yet</b></div><label>Tiebreaker: total points in the title game<input id="tb" type="number" min="1" max="150" inputmode="numeric" placeholder="e.g. 48"></label></div>
+<div class="chips seg" id="seg" style="margin-bottom:16px"><button type="button" data-seg="cfp" aria-pressed="true">Playoff</button><button type="button" data-seg="bowls" aria-pressed="false">Bowl games</button></div>
+<div class="bracket" id="bracket"></div>
+<div id="bowls" hidden></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:24px}
+.stat{border-top:4px solid var(--tf);padding-top:10px}
+.stat b{display:block;font:700 clamp(36px,5vw,48px)/1 "Barlow Condensed",sans-serif}
+.stat span{color:var(--mute);font-size:14px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.row.me{background:var(--acc2);border-radius:12px;padding-inline:10px;margin-inline:-10px;border-bottom-color:transparent}
+.rk{font:700 30px/1 "Barlow Condensed",sans-serif;text-align:center}.rk.top{color:var(--tf)}
+.who b{display:block;font-size:18px;line-height:1.25}
+.score{text-align:right;white-space:nowrap}.score b{font:700 36px/1 "Barlow Condensed",sans-serif;display:block}
+.prow{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:14px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.chip.out{opacity:.5;text-decoration:line-through}.chip.ch{border-color:var(--acc);font-weight:600}.chip.pl{padding-left:10px}
+.bar{grid-column:2/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--tf);transition:width .6s ease}
+details.full{grid-column:2/-1}details.full summary{cursor:pointer;font-size:14px;font-weight:600;min-height:32px}
+.plist{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;font-size:14px}
+.plist li{display:flex;gap:8px}.plist .ok{color:var(--ok)}.plist .no{color:var(--bad);text-decoration:line-through}
+.dist{margin:0 0 28px}.dist h3{font-size:24px;margin-bottom:8px}
+.drow{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 36px;gap:10px;align-items:center;padding:4px 0;font-size:15px}
+.drow i{display:block;height:14px;border-radius:4px;background:var(--acc)}.drow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stat:last-child{grid-column:1/-1}.row{grid-template-columns:40px minmax(0,1fr) auto}.prow,.bar,details.full{grid-column:1/-1}}
+</style>
+<section class="view" id="v-standings" hidden>
+<div class="stats" id="stats"></div>
+<div class="dist" id="dist" hidden></div>
+<div id="board"></div>
+<p class="muted small" style="margin-top:24px">Everyone in the pool sees entry names and real names. Picks show for everyone once they lock. Max is the most an entry can still reach if every live pick wins.</p>
+</section>
+
+<style>
+.form3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:500}.chk input{width:22px;min-height:22px}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:15px;min-height:300px;margin:10px 0}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:14px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rgame{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rgame input{min-height:40px;padding:6px 10px}.rgame .sm{width:100%;text-align:left;display:flex;gap:6px;align-items:center}
+.rgame .sm:disabled{opacity:.45;cursor:default}
+@media(max-width:760px){.form3{grid-template-columns:minmax(0,1fr)}.rgame{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rgame input{grid-column:1/-1}}
+</style>
+<section class="view" id="v-admin" hidden>
+<div class="card"><h2>Pool settings</h2>
+<div class="form3"><label>Pool name<input id="aName" maxlength="60"></label>
+<label>Picks lock at (your time zone)<input id="aLock" type="datetime-local"></label>
+<label>Scoring<select id="aScore"><option value="step">Playoff rounds 1, 2, 3, 4 · bowls 1</option><option value="round">Playoff rounds 1, 2, 4, 8 · bowls 1</option><option value="flat">1 point per game</option></select></label></div>
+<div class="form3"><label>Entry fee and how to pay<input id="aFee" maxlength="160" placeholder="$10 per entry, Venmo the commissioner"></label>
+<label>Title game total points (tiebreaker)<input id="aTotal" type="number" min="1" max="150" inputmode="numeric" placeholder="After the final"></label>
+<label>Max entries per person<input id="aMax" type="number" min="1" max="20" inputmode="numeric"></label></div>
+<label class="chk"><input type="checkbox" id="aLocked"> Lock picks now</label>
+<button class="btn pri" type="button" id="aSaveCfg">Save settings</button> <span id="aCfgMsg" class="small" role="status"></span></div>
+
+<div class="card"><h2>Playoff field</h2>
+<p class="muted small" style="margin:0">Twelve lines: seed, team, and a short note such as the record. Seeds 1–4 get byes: 1 plays the 8/9 winner, 2 the 7/10, 3 the 6/11, 4 the 5/12. Picks and results are tied to seeds, so fixing a team name keeps everyone's bracket.</p>
+<textarea id="aField" rows="12" placeholder="1, Team name, 12-1 · SEC champion" aria-label="Playoff field"></textarea>
+<button class="btn" type="button" id="aFieldBtn">Replace field</button> <span id="aFieldMsg" class="small" role="status"></span></div>
+
+<div class="card"><h2>Bowl games</h2>
+<p class="muted small" style="margin:0">One game per line: date and time | bowl | team | team. Write TBD for a team not yet named; that game can't be picked until you fill it in. Picks stay with a bowl as long as its name is unchanged.</p>
+<textarea id="aBowls" rows="12" placeholder="Sat Dec 12 · 12:00 PM | Celebration Bowl | Prairie View A&amp;M | South Carolina State" aria-label="Bowl games"></textarea>
+<button class="btn" type="button" id="aBowlsBtn">Replace bowl list</button> <span id="aBowlsMsg" class="small" role="status"></span></div>
+
+<div class="card"><div class="pickhead"><h2>Results</h2><button class="btn pri" type="button" id="aResBtn" disabled>Save results</button></div>
+<p class="muted small" style="margin:0 0 10px">Tap the winner of each game as it finishes; tap again to undo. Edit a game's label to add its bowl and date. <span id="aResMsg" role="status"></span></p>
+<div id="aRes"></div><h3 style="font-size:24px;margin:22px 0 4px">Bowl results</h3><div id="aBowlRes"></div></div>
+
+<div class="card"><h2>Entries</h2><p class="muted small" style="margin:0 0 6px">To add another commissioner, run in Supabase’s SQL editor: <code>insert into admins(email) values ('their@email.com');</code></p><p class="muted small" id="aPaidSum" style="margin:0 0 10px"></p><div id="aEntries"></div></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>
