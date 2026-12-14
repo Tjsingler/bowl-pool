@@ -53,6 +53,11 @@ function wErr(e){const m=String(e?.message||e||''),c=e?.code;
 const nameTaken=(n,except)=>S.board.some(b=>b.id!==except&&String(b.entry_name||'').trim().toLowerCase()===n.trim().toLowerCase());
 function isDirty(s){const d=S.drafts[s.sid];if(!d)return false;if(d.picks&&JSON.stringify(clean(d.picks))!==JSON.stringify(clean(s.picks)))return true;if(d.bowls&&JSON.stringify(cleanB(d.bowls))!==JSON.stringify(cleanB(s.bowls)))return true;return d.tb!==undefined&&String(d.tb).trim()!==String(tbOf(s)??'')}
 const feeder=src=>{const g=gm(src);return g.rd===0?`${g.b}/${g.a} winner`:`${RN[g.rd].replace(/s$/,'')} winner`};
+function spread(b,k){const m=String(b.line||'').trim().match(/^(.*?)\s*([-+]?\d+(?:\.\d+)?)$/);
+  if(!m){return /^(pk|pick|even)/i.test(String(b.line||'').trim())&&!isTbd(b[k])?'PK':''}
+  const fav=m[1].trim().toLowerCase(),n=Math.abs(+m[2]);if(!n)return 'PK';
+  if(fav===String(b[k]).trim().toLowerCase())return '-'+n;
+  if(fav===String(b[k==='a'?'b':'a']).trim().toLowerCase())return '+'+n;return ''}
 const slugB=n=>'b-'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
 
 // ---------- data ----------
@@ -69,7 +74,7 @@ async function load(){
     const D={};for(const d of docs||[])D[d.id]=obj(d.data);
     S.cfg={...D.config};
     S.teams=Array.isArray(D.teams?.teams)?D.teams.teams.filter(t=>t&&+t.seed>=1&&+t.seed<=12).map(t=>({...t,seed:+t.seed})):[];S.sample=!!D.teams?.sample;
-    S.bowls=Array.isArray(D.bowls?.games)?D.bowls.games.filter(b=>b&&typeof b.id==='string'&&b.name).map(b=>({id:b.id,when:String(b.when||''),name:String(b.name),a:String(b.a||'TBD'),b:String(b.b||'TBD')})):[];
+    S.bowls=Array.isArray(D.bowls?.games)?D.bowls.games.filter(b=>b&&typeof b.id==='string'&&b.name).map(b=>({id:b.id,when:String(b.when||''),name:String(b.name),a:String(b.a||'TBD'),b:String(b.b||'TBD'),line:String(b.line||'')})):[];
     S.results={winners:obj(D.results?.winners),labels:obj(D.results?.labels),bowlWin:obj(D.results?.bowlWin)};
     S.paid=obj(D.paid?.ids);
     S.board=Array.isArray(board)?board:[];
@@ -115,7 +120,8 @@ function slotHtml(g,seed,P,w,E,lk,src){
 }
 function bowlBtn(b,k,B,bw,lk){const nm=b[k],on=B[b.id]===k,x=bw[b.id],mk=x&&on?(x===k?'✓':'✗'):'';
   if(isTbd(nm))return `<button type="button" class="slot tbd" disabled><span class="nm">TBD</span></button>`;
-  return `<button type="button" class="slot${mark(on,x===k,!!x)}" data-b="${esc(b.id)}" data-k="${k}" aria-pressed="${on}"${lk||!open(b)?' disabled':''}><span class="nm">${esc(nm)}</span>${mk?`<span class="mk">${mk}</span>`:''}</button>`}
+  const sp=spread(b,k);
+  return `<button type="button" class="slot${mark(on,x===k,!!x)}" data-b="${esc(b.id)}" data-k="${k}" aria-pressed="${on}"${lk||!open(b)?' disabled':''}><span class="nm">${esc(nm)}</span>${sp?`<span class="rc" aria-label="spread ${esc(sp)}">${esc(sp)}</span>`:''}${mk?`<span class="mk">${mk}</span>`:''}</button>`}
 
 function rPicks(){
   const rows=myRows(),lk=locked();
@@ -135,7 +141,7 @@ function rPicks(){
   $('#bracket').innerHTML=S.teams.length<12?'<p class="muted">The playoff field hasn’t been posted yet.</p>':RN.map((r,rd)=>`<div class="rcol"><h3>${r}<small>${base(rd)} pt${base(rd)>1?'s':''} per correct pick${rd===1?' · seeds 1–4 enter here':''}</small></h3><div class="games">`+SHOW.map(gm).filter(g=>g.rd===rd).map(g=>`<div class="game"><p class="lb">${esc(lab(g.id))}</p>${slotHtml(g,side(g.a,P),P,w,E,lk,g.a)}${slotHtml(g,side(g.b,P),P,w,E,lk,g.b)}</div>`).join('')+'</div></div>').join('');
   if(!S.bowls.length){$('#bowls').innerHTML='<p class="muted">The bowl list hasn’t been posted yet.</p>';return}
   const days=[];for(const b of S.bowls){const k=day(b);let g=days.find(x=>x.k===k);if(!g)days.push(g={k,list:[]});g.list.push(b)}
-  $('#bowls').innerHTML=days.map(g=>`<h3>${esc(g.k)}</h3><div class="bgrid">`+g.list.map(b=>`<div class="game bowl"><p class="lb"><b>${esc(b.name)}</b>${String(b.when).includes('·')?' · '+esc(String(b.when).split('·').slice(1).join('·').trim()):''}${open(b)?'':' · teams to be named'}</p><div class="two">${bowlBtn(b,'a',B,bw,lk)}${bowlBtn(b,'b',B,bw,lk)}</div></div>`).join('')+'</div>').join('');
+  $('#bowls').innerHTML=(S.bowls.some(b=>b.line)?'<p class="muted small" style="margin:0 0 4px">Point spreads are shown for reference only. Picks are straight-up winners.</p>':'')+days.map(g=>`<h3>${esc(g.k)}</h3><div class="bgrid">`+g.list.map(b=>`<div class="game bowl"><p class="lb"><b>${esc(b.name)}</b>${String(b.when).includes('·')?' · '+esc(String(b.when).split('·').slice(1).join('·').trim()):''}${open(b)?'':' · teams to be named'}${b.line&&!spread(b,'a')&&!spread(b,'b')?' · '+esc(b.line):''}</p><div class="two">${bowlBtn(b,'a',B,bw,lk)}${bowlBtn(b,'b',B,bw,lk)}</div></div>`).join('')+'</div>').join('');
 }
 
 function rStandings(){
@@ -164,7 +170,7 @@ function rAdmin(){
   if(!S.owner)return;
   if(!S.cfgDirty){$('#aName').value=S.cfg.name||DEF;$('#aLock').value=S.cfg.lockAt?toLocal(S.cfg.lockAt):'';$('#aScore').value=mode();$('#aLocked').checked=!!S.cfg.locked;$('#aFee').value=S.cfg.fee||'';$('#aTotal').value=actual()??'';$('#aMax').value=maxEntries()}
   if(!S.fieldDirty)$('#aField').value=[...S.teams].sort((a,b)=>a.seed-b.seed).map(t=>`${t.seed}, ${t.name}${t.rec?', '+t.rec:''}`).join('\n');
-  if(!S.bowlsDirty)$('#aBowls').value=S.bowls.map(b=>[b.when,b.name,b.a,b.b].join(' | ')).join('\n');
+  if(!S.bowlsDirty)$('#aBowls').value=S.bowls.map(b=>[b.when,b.name,b.a,b.b,...(b.line?[b.line]:[])].join(' | ')).join('\n');
   const st=resDraft(),w=clean(st.winners),bw=obj(st.bowlWin);$('#aResBtn').disabled=!S.res;
   if(S.teams.length<12)$('#aRes').innerHTML='<p class="muted">Post the field first.</p>';
   else if(!document.activeElement?.closest?.('#aRes input'))$('#aRes').innerHTML=SHOW.map(gm).map(g=>{const a=side(g.a,w),b=side(g.b,w);const bt=(x,src)=>x?`<button type="button" class="sm" data-rw="${g.id}" data-s="${x}" aria-pressed="${w[g.id]===x}"><span class="sd">${x}</span>${esc(tName(x))}</button>`:`<button type="button" class="sm" disabled>${esc(feeder(src))}</button>`;return `<div class="rgame"><input data-lab="${g.id}" value="${esc(st.labels[g.id]||DLAB[g.id])}" maxlength="80" aria-label="Label for ${esc(RN[g.rd])} game">${bt(a,g.a)}${bt(b,g.b)}</div>`}).join('');
@@ -197,9 +203,9 @@ function parseBowls(txt){
   const out=[],seen=new Set(),lines=txt.split('\n').map(l=>l.trim()).filter(Boolean);
   for(const [i,l] of lines.entries()){
     const p=l.split('|').map(s=>s.trim());
-    if(p.length!==4||!p[1]||!p[2]||!p[3])return{bad:`Line ${i+1} needs four parts: date and time | bowl | team | team.`};
+    if(p.length<4||p.length>5||!p[1]||!p[2]||!p[3])return{bad:`Line ${i+1} needs: date and time | bowl | team | team, and optionally | spread (like Tulsa -7.5).`};
     const id=slugB(p[1]);if(seen.has(id))return{bad:`${p[1]} appears twice.`};seen.add(id);
-    out.push({id,when:p[0].slice(0,40),name:p[1].slice(0,50),a:p[2].slice(0,40),b:p[3].slice(0,40)});
+    out.push({id,when:p[0].slice(0,40),name:p[1].slice(0,50),a:p[2].slice(0,40),b:p[3].slice(0,40),line:(p[4]||'').slice(0,30)});
   }
   return{bowls:out};
 }
